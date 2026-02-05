@@ -1,0 +1,115 @@
+graph TB
+    subgraph "External Systems"
+        CRM[Dynamics 365 CRM]
+        AzureAD[Azure AD B2B]
+        Auth0[Auth0 OAuth/OIDC]
+        SendGrid[SendGrid Email]
+        YFinance[yfinance API]
+    end
+
+    subgraph "Client Layer"
+        AdminPortal[Admin Portal<br/>React 18 + TypeScript<br/>Azure MSAL Auth<br/>React Query State]
+        ClientPortal[Client Portal<br/>React 16<br/>Auth0 + Redux<br/>Bootstrap UI]
+    end
+
+    subgraph "API Gateway"
+        Nginx[NGINX Ingress]
+    end
+
+    subgraph "Application Layer"
+        Django[Django 4.0 + DRF<br/>Gunicorn WSGI]
+
+        subgraph "Microservices (Django Apps)"
+            Companies[companies]
+            Users[users]
+            Surveys[surveys]
+            Documents[documents]
+            JobData[job_data]
+            CompData[comp_data_results]
+            BlackScholes[black_scholes]
+            WebScraper[web_scraper]
+            Features[features]
+            Logger[logger]
+            Tasks[tasks]
+        end
+
+        Utils[Shared Utilities<br/>Auth, Permissions<br/>File Processing<br/>Azure Integration]
+    end
+
+    subgraph "Task Queue"
+        Celery[Celery Workers]
+        RabbitMQ[RabbitMQ Broker]
+    end
+
+    subgraph "Data Layer"
+        PostgreSQL[(PostgreSQL 13<br/>Database)]
+    end
+
+    subgraph "Storage & Services"
+        AzureBlob[Azure Blob Storage<br/>Documents & Files]
+        AzureKV[Azure Key Vault<br/>Secrets Management]
+        ClamAV[ClamAV<br/>Antivirus Scanner]
+        PowerAutomate[Power Automate<br/>CRM Integration]
+    end
+
+    %% Client connections
+    AdminPortal -->|Bearer JWT| Nginx
+    ClientPortal -->|Auth0 JWT/Session| Nginx
+
+    %% External auth
+    AzureAD -.->|MSAL| AdminPortal
+    Auth0 -.->|OIDC| ClientPortal
+
+    %% API Gateway to Django
+    Nginx --> Django
+
+    %% Django to microservices
+    Django --> Companies
+    Django --> Users
+    Django --> Surveys
+    Django --> Documents
+    Django --> JobData
+    Django --> CompData
+    Django --> BlackScholes
+    Django --> WebScraper
+    Django --> Features
+    Django --> Logger
+    Django --> Tasks
+    Django --> Utils
+
+    %% Django to database
+    Companies --> PostgreSQL
+    Users --> PostgreSQL
+    Surveys --> PostgreSQL
+    Documents --> PostgreSQL
+    JobData --> PostgreSQL
+    CompData --> PostgreSQL
+    BlackScholes --> PostgreSQL
+    WebScraper --> PostgreSQL
+    Features --> PostgreSQL
+    Logger --> PostgreSQL
+    Tasks --> PostgreSQL
+
+    %% Async processing
+    Django --> RabbitMQ
+    RabbitMQ --> Celery
+    Celery --> PostgreSQL
+    Celery --> AzureBlob
+
+    %% External services
+    Django --> AzureBlob
+    Django --> AzureKV
+    Django --> ClamAV
+    Django --> SendGrid
+    Django --> YFinance
+
+    %% CRM integration
+    CRM <-->|Webhooks| PowerAutomate
+    PowerAutomate --> Django
+
+    style AdminPortal fill:#e1f5ff
+    style ClientPortal fill:#e1f5ff
+    style Django fill:#ffe1e1
+    style PostgreSQL fill:#e1ffe1
+    style AzureBlob fill:#fff3e1
+    style Celery fill:#f3e1ff

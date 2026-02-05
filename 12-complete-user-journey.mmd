@@ -1,0 +1,68 @@
+sequenceDiagram
+    actor Admin
+    actor Client
+    participant AdminUI as Admin Portal
+    participant ClientUI as Client Portal
+    participant API as Django API
+    participant Celery as Celery Workers
+    participant DB as PostgreSQL
+    participant Azure as Azure Blob
+    participant Email as SendGrid
+
+    Note over Admin,Email: Survey Setup Phase
+    Admin->>AdminUI: Create Survey
+    AdminUI->>API: POST /api/admin/surveys/
+    API->>DB: Insert Survey
+
+    Admin->>AdminUI: Upload Documents
+    AdminUI->>API: POST /api/admin/documents/
+    API->>Azure: Store files
+    API->>DB: Create Document records
+
+    Admin->>AdminUI: Assign to Companies
+    AdminUI->>API: POST /api/admin/s2c/
+    API->>DB: Create SurveyToCompany
+    API->>DB: Create SurveyToUser
+
+    API->>Celery: Queue notification task
+    Celery->>Email: Send survey invitations
+    Email-->>Client: Survey available email
+
+    Note over Client,Email: Participation Phase
+    Client->>ClientUI: Login
+    ClientUI->>API: GET /api/portal/home/
+    API->>DB: Query assigned surveys
+    API-->>ClientUI: Survey list
+
+    Client->>ClientUI: Start Survey
+    ClientUI->>API: GET /api/portal/documents/
+    API->>Azure: Retrieve files
+    API-->>ClientUI: Document URLs
+    ClientUI-->>Client: Display documents
+
+    Client->>ClientUI: Submit Job Data
+    ClientUI->>API: POST /api/portal/job-data/
+    API->>DB: Insert JobDataOriginal
+    API->>Celery: Queue processing task
+
+    Note over Celery,DB: Data Processing Phase
+    Celery->>DB: Process JobDataOriginal
+    Celery->>DB: Create JobDataCleaned
+    Celery->>API: Enrich with Black-Scholes
+    Celery->>DB: Create JobDataPrepped
+    Celery->>DB: Aggregate to JobDataFinal
+    Celery->>DB: Calculate JobDataResults
+
+    Note over Admin,Email: Results Phase
+    Admin->>AdminUI: View Results
+    AdminUI->>API: GET /api/admin/job-data/results/
+    API->>DB: Query JobDataResults
+    API-->>AdminUI: Analysis & Charts
+
+    Admin->>AdminUI: Export Results
+    AdminUI->>API: POST /api/admin/exports/
+    API->>Celery: Queue export task
+    Celery->>DB: Generate Excel report
+    Celery->>Azure: Store export file
+    Celery->>Email: Send download link
+    Email-->>Admin: Export ready email

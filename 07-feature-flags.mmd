@@ -1,0 +1,35 @@
+graph LR
+    subgraph "Feature Definition"
+        A[Feature Table] --> B{Service Type}
+        B -->|admin| C[Admin Portal Features]
+        B -->|client| D[Client Portal Features]
+        B -->|both| E[Shared Features]
+    end
+
+    subgraph "User Access"
+        F[User Request] --> G{Feature Active?}
+        G -->|Yes| H{User Exception?}
+        G -->|No| I[Feature Disabled]
+        H -->|Exception Exists| J{Exception Type}
+        H -->|No Exception| K[Standard Access]
+        J -->|Enable| K
+        J -->|Disable| I
+    end
+
+    subgraph "Runtime Check"
+        K --> L[Render Feature]
+        I --> M[Hide Feature]
+    end
+
+    subgraph "Storage"
+        N[(Features Table<br/>name, service, is_active)]
+        O[(FeatureUserExceptions<br/>user_id, feature_id, enabled)]
+    end
+
+    A --> N
+    H --> O
+
+    style K fill:#e1ffe1
+    style I fill:#ffe1e1
+    style L fill:#e1f5ff
+    style M fill:#f0f0f0

@@ -1,0 +1,48 @@
+sequenceDiagram
+    actor Admin
+    participant CRM as Dynamics 365 CRM
+    participant PA as Power Automate
+    participant API as Django API
+    participant DB as PostgreSQL
+    participant Portal as Client Portal
+    actor Client
+
+    Admin->>CRM: Create Survey in CRM
+    CRM->>PA: Trigger Webhook
+    PA->>API: POST /api/admin/surveys/
+    API->>DB: Insert Survey record
+    API-->>PA: Survey created (200)
+
+    Admin->>API: Upload documents
+    API->>AzureBlob: Store file
+    API->>DB: Create Document record
+    API->>DB: Link Document2Survey
+
+    Admin->>API: Assign to Companies
+    API->>DB: Create SurveyToCompany
+    API->>DB: Create SurveyToUser
+
+    Client->>Portal: Login via Auth0
+    Portal->>API: GET /api/portal/surveys/
+    API->>DB: Query assigned surveys
+    API-->>Portal: Survey list
+    Portal-->>Client: Display surveys
+
+    Client->>Portal: Start Survey
+    Portal->>API: GET /api/portal/documents/
+    API->>AzureBlob: Retrieve files
+    API-->>Portal: Document URLs
+
+    Client->>Portal: Complete Survey
+    Portal->>API: POST /api/portal/job-data/
+    API->>DB: Insert JobDataOriginal
+    API->>RabbitMQ: Queue processing task
+
+    Celery->>RabbitMQ: Pick up task
+    Celery->>DB: Process data pipeline
+    Note over Celery,DB: Original → Cleaned → Prepped → Final → Results
+
+    Admin->>Portal: View Results
+    Portal->>API: GET /api/admin/job-data/results/
+    API->>DB: Query JobDataResults
+    API-->>Portal: Analysis results

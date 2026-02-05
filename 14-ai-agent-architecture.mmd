@@ -1,0 +1,158 @@
+graph TB
+    subgraph "Client Layer"
+        AdminUI[Admin Portal<br/>React 18 + TypeScript<br/>AI-Enhanced Components]
+
+        subgraph "AI UI Components"
+            AIChat[AI Chat Interface<br/>Real-time Streaming]
+            AIInsights[AI Insights Panel<br/>Data Analysis]
+            AISurveyHelper[AI Survey Assistant<br/>Question Generator]
+            AIDataCleaner[AI Data Validator<br/>Cleaning Suggestions]
+        end
+    end
+
+    subgraph "API Gateway"
+        Django[Django API<br/>+ DRF]
+
+        subgraph "AI Endpoints"
+            ChatAPI[/api/ai/chat/]
+            AnalysisAPI[/api/ai/analyze/]
+            SurveyAPI[/api/ai/survey-assist/]
+            ValidationAPI[/api/ai/validate-data/]
+        end
+    end
+
+    subgraph "AI Service Layer - NEW"
+        AIOrchestrator[AI Agent Orchestrator<br/>Python Service]
+
+        subgraph "Agent Types"
+            DataAnalyst[Data Analyst Agent<br/>Insights & Trends]
+            SurveyExpert[Survey Expert Agent<br/>Question Design]
+            DataCleaner[Data Cleaning Agent<br/>Validation & Normalization]
+            ChatAssistant[Chat Assistant Agent<br/>General Help]
+        end
+
+        subgraph "Core AI Components"
+            PromptManager[Prompt Template Manager<br/>Versioned Prompts]
+            ContextBuilder[Context Builder<br/>RAG Integration]
+            ResponseParser[Response Parser<br/>Structured Output]
+            AgentMemory[Agent Memory Store<br/>Conversation History]
+        end
+    end
+
+    subgraph "AI Provider Abstraction"
+        AIAdapter[AI Provider Adapter<br/>Strategy Pattern]
+
+        subgraph "Providers"
+            OpenAIClient[OpenAI Client<br/>GPT-4/GPT-4o]
+            VertexClient[Vertex AI Client<br/>Gemini Pro]
+        end
+
+        ConfigManager[Provider Config<br/>API Keys, Models, Quotas]
+    end
+
+    subgraph "Vector Database - NEW"
+        VectorDB[(Pinecone / Qdrant<br/>Embeddings Storage)]
+
+        subgraph "Indexed Data"
+            SurveyEmbeds[Survey Templates<br/>Embeddings]
+            JobDataEmbeds[Historical Job Data<br/>Semantic Search]
+            DocsEmbeds[Documentation<br/>RAG Knowledge Base]
+            BestPractices[Industry Best Practices<br/>Reference Data]
+        end
+    end
+
+    subgraph "Existing Infrastructure"
+        PostgreSQL[(PostgreSQL<br/>Operational Data)]
+        Redis[(Redis Cache<br/>Session & Results)]
+        Celery[Celery Workers<br/>Async AI Tasks]
+        RabbitMQ[RabbitMQ<br/>Task Queue]
+    end
+
+    subgraph "Monitoring & Observability - NEW"
+        Logging[Structured Logging<br/>AI Interactions]
+        Metrics[Metrics Collector<br/>Latency, Tokens, Cost]
+        Tracing[Distributed Tracing<br/>LangSmith/LangFuse]
+    end
+
+    %% UI to API
+    AdminUI --> AIChat
+    AdminUI --> AIInsights
+    AdminUI --> AISurveyHelper
+    AdminUI --> AIDataCleaner
+
+    AIChat -->|WebSocket/SSE| ChatAPI
+    AIInsights -->|REST| AnalysisAPI
+    AISurveyHelper -->|REST| SurveyAPI
+    AIDataCleaner -->|REST| ValidationAPI
+
+    %% API to AI Service
+    ChatAPI --> Django
+    AnalysisAPI --> Django
+    SurveyAPI --> Django
+    ValidationAPI --> Django
+
+    Django --> AIOrchestrator
+
+    %% Orchestrator to Agents
+    AIOrchestrator --> DataAnalyst
+    AIOrchestrator --> SurveyExpert
+    AIOrchestrator --> DataCleaner
+    AIOrchestrator --> ChatAssistant
+
+    %% Agents use Core Components
+    DataAnalyst --> PromptManager
+    DataAnalyst --> ContextBuilder
+    DataAnalyst --> ResponseParser
+
+    SurveyExpert --> PromptManager
+    SurveyExpert --> ContextBuilder
+
+    DataCleaner --> PromptManager
+    DataCleaner --> ResponseParser
+
+    ChatAssistant --> AgentMemory
+    ChatAssistant --> ContextBuilder
+
+    %% Core Components to AI Adapter
+    PromptManager --> AIAdapter
+    ContextBuilder --> VectorDB
+    ResponseParser --> AIAdapter
+
+    %% AI Adapter to Providers
+    AIAdapter --> ConfigManager
+    AIAdapter --> OpenAIClient
+    AIAdapter --> VertexClient
+
+    ConfigManager -.->|API Keys| OpenAIClient
+    ConfigManager -.->|Credentials| VertexClient
+
+    %% Vector DB connections
+    VectorDB --> SurveyEmbeds
+    VectorDB --> JobDataEmbeds
+    VectorDB --> DocsEmbeds
+    VectorDB --> BestPractices
+
+    %% Existing Infrastructure
+    AIOrchestrator --> PostgreSQL
+    AIOrchestrator --> Redis
+    Django --> RabbitMQ
+    RabbitMQ --> Celery
+    Celery --> AIOrchestrator
+
+    %% Monitoring
+    AIOrchestrator --> Logging
+    AIOrchestrator --> Metrics
+    AIOrchestrator --> Tracing
+
+    %% Embeddings generation
+    Celery -.->|Generate Embeddings| VectorDB
+
+    style AIOrchestrator fill:#FFD700
+    style AIAdapter fill:#FF6B6B
+    style VectorDB fill:#4ECDC4
+    style OpenAIClient fill:#95E1D3
+    style VertexClient fill:#95E1D3
+    style DataAnalyst fill:#F38181
+    style SurveyExpert fill:#F38181
+    style DataCleaner fill:#F38181
+    style ChatAssistant fill:#F38181

@@ -1,0 +1,45 @@
+sequenceDiagram
+    participant User
+    participant AdminUI as Admin Portal
+    participant ClientUI as Client Portal
+    participant AzureAD as Azure AD B2B
+    participant Auth0
+    participant API as Django API
+    participant DB as PostgreSQL
+
+    rect rgb(230, 240, 255)
+        Note over User,DB: Admin Authentication Flow
+        User->>AdminUI: Access Admin Portal
+        AdminUI->>AzureAD: Redirect to login
+        AzureAD->>User: Azure AD login page
+        User->>AzureAD: Enter credentials
+        AzureAD->>AdminUI: Redirect with auth code
+        AdminUI->>AzureAD: Exchange code for token
+        AzureAD-->>AdminUI: Access token (JWT)
+        AdminUI->>API: Request with Bearer token
+        API->>API: Validate JWT signature
+        API->>DB: Check feature flags
+        DB-->>API: User permissions
+        API-->>AdminUI: Protected resource
+    end
+
+    rect rgb(255, 240, 230)
+        Note over User,DB: Client Authentication Flow
+        User->>ClientUI: Access Client Portal
+        ClientUI->>Auth0: Redirect to login
+        Auth0->>User: Auth0 login page
+        User->>Auth0: Enter credentials
+        Auth0->>ClientUI: Redirect with auth code
+        ClientUI->>Auth0: Exchange code for token
+        Auth0-->>ClientUI: JWT + User info
+        ClientUI->>API: Request with JWT + Session
+        API->>API: Validate Auth0 JWT
+        API->>DB: Create Django session
+        DB-->>API: Session established
+        API-->>ClientUI: Protected resource
+
+        Note over ClientUI,API: Subsequent requests use session
+        ClientUI->>API: Request with session cookie
+        API->>DB: Validate session
+        API-->>ClientUI: Protected resource
+    end

@@ -1,0 +1,48 @@
+graph LR
+    subgraph "Data Ingestion"
+        Upload[CSV Upload<br/>via Admin Portal]
+        Validation[File Validation<br/>Antivirus Scan]
+    end
+
+    subgraph "Data Pipeline Stages"
+        Original[(JobDataOriginal<br/>Raw JSONB)]
+        Cleaned[(JobDataCleaned<br/>Validated & Standardized)]
+        Prepped[(JobDataPrepped<br/>Enriched)]
+        Final[(JobDataFinal<br/>Aggregated & Anonymized)]
+        Results[(JobDataResults<br/>Statistical Analysis)]
+    end
+
+    subgraph "Enrichment Services"
+        BS[Black-Scholes<br/>Stock Valuation]
+        WS[Web Scraper<br/>Job Listing Data]
+        YF[yfinance API<br/>Market Data]
+    end
+
+    subgraph "Output & Analysis"
+        CompData[Compensation<br/>Analysis]
+        PairedComp[Paired<br/>Comparison]
+        Export[Data Explorer<br/>Export to Excel]
+    end
+
+    Upload --> Validation
+    Validation --> Original
+
+    Original -->|Celery Task| Cleaned
+    Cleaned --> Prepped
+
+    YF -.->|Stock Prices| BS
+    BS -.->|Option Values| Prepped
+    WS -.->|Job Market Data| Prepped
+
+    Prepped --> Final
+    Final --> Results
+
+    Results --> CompData
+    Results --> PairedComp
+    Results --> Export
+
+    style Original fill:#ffe1e1
+    style Cleaned fill:#fff3e1
+    style Prepped fill:#fffde1
+    style Final fill:#e1ffe1
+    style Results fill:#e1f5ff

@@ -1,0 +1,41 @@
+graph TB
+    subgraph "Upload Process"
+        A[Admin Uploads File] --> B{File Type Check}
+        B -->|Excel| C[Password Check]
+        B -->|PDF/Other| D[Antivirus Scan]
+        C --> D
+        D -->|Clean| E[Upload to Azure Blob]
+        D -->|Infected| F[Reject & Log]
+        E --> G[Generate Secure URL]
+        G --> H[Save Document Record]
+        H --> I[Link to Survey/Company/User]
+    end
+
+    subgraph "Association"
+        I --> J{Link Type}
+        J -->|Survey| K[Document2Survey]
+        J -->|Company| L[Document2Company]
+        J -->|User| M[Document2User]
+    end
+
+    subgraph "Distribution"
+        K --> N[Client Portal Access]
+        L --> N
+        M --> N
+        N --> O{User Permission Check}
+        O -->|Authorized| P[Generate SAS Token]
+        O -->|Unauthorized| Q[Access Denied]
+        P --> R[Download from Azure Blob]
+        R --> S[Log Download Activity]
+    end
+
+    subgraph "Tracking"
+        S --> T[(Logs Table)]
+        F --> T
+        H --> U[(Uploads Table)]
+    end
+
+    style E fill:#fff3e1
+    style H fill:#e1ffe1
+    style R fill:#e1f5ff
+    style F fill:#ffe1e1

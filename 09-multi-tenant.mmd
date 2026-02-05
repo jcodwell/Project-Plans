@@ -1,0 +1,38 @@
+graph TB
+    subgraph "User Authentication"
+        A[User Login] --> B{User Type}
+        B -->|Admin| C[Full Access]
+        B -->|Client| D[Tenant Isolated]
+    end
+
+    subgraph "Tenant Relationship"
+        E[User] -->|UserToCompany| F[Company]
+        E -->|SurveyToUser| G[Survey]
+        F -->|SurveyToCompany| G
+    end
+
+    subgraph "Data Access Layer"
+        D --> H{Check UserToCompany}
+        H -->|Authorized| I[Filter by Company FK]
+        H -->|Unauthorized| J[Access Denied]
+
+        I --> K[Query Surveys<br/>WHERE company_id = user.company]
+        I --> L[Query Documents<br/>WHERE company_id = user.company]
+        I --> M[Query JobData<br/>WHERE survey.company = user.company]
+    end
+
+    subgraph "Row-Level Security"
+        K --> N[(Filtered Results)]
+        L --> N
+        M --> N
+    end
+
+    subgraph "Admin Override"
+        C --> O[No Filters Applied]
+        O --> P[(All Results)]
+    end
+
+    style I fill:#e1ffe1
+    style J fill:#ffe1e1
+    style N fill:#e1f5ff
+    style P fill:#fff3e1

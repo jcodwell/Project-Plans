@@ -1,0 +1,64 @@
+graph TB
+    subgraph "Client Layer"
+        AdminPortal[Admin Portal<br/>Heavy Read Operations]
+        ClientPortal[Client Portal<br/>Mixed Read/Write]
+    end
+
+    subgraph "Application Layer"
+        Django[Django API]
+
+        subgraph "Connection Routing"
+            Router[Database Router<br/>Read/Write Split]
+        end
+    end
+
+    subgraph "Caching Layer"
+        Redis[Redis Cache<br/>5min TTL for Companies<br/>Session Data]
+    end
+
+    subgraph "Master-Slave Database Architecture"
+        Master[(Primary PostgreSQL<br/>READ + WRITE<br/>Source of Truth)]
+
+        subgraph "Read Replicas"
+            Slave1[(Replica 1<br/>READ ONLY<br/>Async Replication)]
+            Slave2[(Replica 2<br/>READ ONLY<br/>Async Replication)]
+        end
+
+        LoadBalancer[PgBouncer<br/>Connection Pool<br/>Read Load Balancer]
+    end
+
+    subgraph "Async Workers"
+        Celery[Celery Workers<br/>Background Jobs]
+    end
+
+    AdminPortal -->|JWT Auth| Django
+    ClientPortal -->|Auth0/Session| Django
+
+    Django --> Router
+    Django <-.->|Cache Hit| Redis
+
+    Router -->|WRITE Operations<br/>create, update, delete| Master
+    Router -->|Complex READ<br/>Aggregations, Analytics| Master
+
+    Router -->|Simple READ<br/>list, retrieve, filter| LoadBalancer
+
+    LoadBalancer --> Slave1
+    LoadBalancer --> Slave2
+
+    Master -.->|WAL Streaming<br/>Async Replication| Slave1
+    Master -.->|WAL Streaming<br/>Async Replication| Slave2
+
+    Celery -->|Heavy WRITE<br/>Bulk Imports| Master
+    Celery -->|Analytics READ| LoadBalancer
+
+    Redis -.->|Cache Miss| LoadBalancer
+
+    style Master fill:#ffe1e1
+    style Slave1 fill:#e1ffe1
+    style Slave2 fill:#e1ffe1
+    style LoadBalancer fill:#e1f5ff
+    style Redis fill:#fff3e1
+    style Router fill:#f3e1ff
+
+    note1[Note: Read-heavy workloads<br/>benefit most from replicas]
+    note2[Note: Replication lag typically<br/>50-200ms for async]

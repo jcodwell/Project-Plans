@@ -1,0 +1,127 @@
+graph TB
+    subgraph "Agent Layer"
+        Agent[AI Agent<br/>Business Logic]
+    end
+
+    subgraph "Abstraction Layer - Strategy Pattern"
+        Interface[AIProviderInterface<br/>Abstract Base Class]
+
+        subgraph "Core Methods"
+            M1[generate_completion]
+            M2[generate_embeddings]
+            M3[stream_response]
+            M4[function_calling]
+            M5[get_token_count]
+        end
+    end
+
+    subgraph "OpenAI Implementation"
+        OpenAIProvider[OpenAIProvider<br/>Concrete Implementation]
+
+        subgraph "OpenAI Models"
+            GPT4o[gpt-4o<br/>Fast, cost-effective]
+            GPT4Turbo[gpt-4-turbo<br/>Large context]
+            Embed3[text-embedding-3-large<br/>Embeddings]
+        end
+
+        OpenAIConfig[Config<br/>API Key, Org ID<br/>Rate Limits]
+    end
+
+    subgraph "Vertex AI Implementation"
+        VertexProvider[VertexAIProvider<br/>Concrete Implementation]
+
+        subgraph "Vertex Models"
+            GeminiPro[gemini-1.5-pro<br/>2M token context]
+            GeminiFlash[gemini-1.5-flash<br/>Fast responses]
+            VertexEmbed[text-embedding-004<br/>Embeddings]
+        end
+
+        VertexConfig[Config<br/>Project ID, Region<br/>Service Account]
+    end
+
+    subgraph "Future Extensibility"
+        AnthropicProvider[AnthropicProvider<br/>Claude 3.5 Sonnet]
+        LocalProvider[LocalProvider<br/>Llama 3.1 / Mistral]
+    end
+
+    subgraph "Provider Selection Logic"
+        Router[Provider Router<br/>Dynamic Selection]
+
+        subgraph "Selection Criteria"
+            Cost[Cost Optimization<br/>Price per token]
+            Latency[Latency Requirements<br/>Real-time vs batch]
+            Context[Context Window<br/>Input size]
+            Fallback[Fallback Strategy<br/>Primary → Secondary]
+        end
+    end
+
+    subgraph "Monitoring & Cost Tracking"
+        Metrics[Usage Metrics Collector]
+
+        subgraph "Tracked Metrics"
+            T1[Tokens consumed<br/>Input + Output]
+            T2[API latency<br/>P50, P95, P99]
+            T3[Cost per request<br/>$ USD]
+            T4[Error rate<br/>4xx, 5xx]
+            T5[Provider distribution<br/>OpenAI vs Vertex]
+        end
+
+        CostDB[(Cost Analytics DB<br/>TimeSeries)]
+    end
+
+    %% Agent uses Interface
+    Agent -->|Depends on| Interface
+    Interface --> M1
+    Interface --> M2
+    Interface --> M3
+    Interface --> M4
+    Interface --> M5
+
+    %% Interface implemented by providers
+    Interface <|-- OpenAIProvider
+    Interface <|-- VertexProvider
+    Interface <|-- AnthropicProvider
+    Interface <|-- LocalProvider
+
+    %% OpenAI details
+    OpenAIProvider --> GPT4o
+    OpenAIProvider --> GPT4Turbo
+    OpenAIProvider --> Embed3
+    OpenAIProvider --> OpenAIConfig
+
+    %% Vertex details
+    VertexProvider --> GeminiPro
+    VertexProvider --> GeminiFlash
+    VertexProvider --> VertexEmbed
+    VertexProvider --> VertexConfig
+
+    %% Router selects provider
+    Agent --> Router
+    Router --> Cost
+    Router --> Latency
+    Router --> Context
+    Router --> Fallback
+
+    Router -.->|Select| OpenAIProvider
+    Router -.->|Select| VertexProvider
+
+    %% Monitoring
+    OpenAIProvider --> Metrics
+    VertexProvider --> Metrics
+
+    Metrics --> T1
+    Metrics --> T2
+    Metrics --> T3
+    Metrics --> T4
+    Metrics --> T5
+
+    Metrics --> CostDB
+
+    style Interface fill:#FFD700
+    style OpenAIProvider fill:#10A37F
+    style VertexProvider fill:#4285F4
+    style Router fill:#FF6B6B
+    style Metrics fill:#9B59B6
+
+    note1[Provider-agnostic code<br/>Easy to switch or add providers]
+    note2[Cost optimization through<br/>intelligent routing]

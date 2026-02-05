@@ -1,0 +1,141 @@
+graph TB
+    subgraph "Kubernetes Cluster"
+        subgraph "Existing Services"
+            DjangoPods[Django API Pods<br/>Gunicorn Workers<br/>Replicas: 3]
+            CeleryPods[Celery Worker Pods<br/>Job Processing<br/>Replicas: 2]
+            AdminUI[Admin Portal Pods<br/>Nginx Static<br/>Replicas: 2]
+        end
+
+        subgraph "NEW: AI Services"
+            AIService[AI Service Pods<br/>Python FastAPI<br/>Replicas: 2-5 autoscale]
+
+            subgraph "AI Containers"
+                Orchestrator[AI Orchestrator<br/>Agent Router]
+                AgentRuntime[Agent Runtime<br/>LangChain/LlamaIndex]
+                ProviderClients[Provider Clients<br/>OpenAI + Vertex SDK]
+            end
+        end
+
+        subgraph "Service Mesh"
+            Ingress[NGINX Ingress<br/>Load Balancer]
+            ServiceMesh[Istio / Linkerd<br/>Traffic Management]
+        end
+    end
+
+    subgraph "Stateless Services"
+        Redis[Redis Cluster<br/>3 Nodes]
+
+        subgraph "Redis Usage"
+            RCache[Response Cache<br/>30min TTL]
+            RSession[Conversation History<br/>24hr TTL]
+            RQueue[Task Queue<br/>RabbitMQ Backup]
+        end
+    end
+
+    subgraph "Stateful Services"
+        PostgreSQL[(PostgreSQL Primary<br/>AI Logs & Metadata)]
+        VectorDB[(Pinecone Cloud<br/>or<br/>Qdrant K8s)]
+    end
+
+    subgraph "External AI APIs"
+        OpenAI[OpenAI API<br/>api.openai.com]
+        Vertex[Google Vertex AI<br/>us-central1]
+    end
+
+    subgraph "Storage"
+        Azure[Azure Blob Storage<br/>Documents & Exports]
+        S3[S3 / GCS Bucket<br/>Vector Backups]
+    end
+
+    subgraph "Observability Stack - NEW"
+        Prometheus[Prometheus<br/>Metrics Collection]
+        Grafana[Grafana<br/>Dashboards]
+        Loki[Loki<br/>Log Aggregation]
+        Jaeger[Jaeger<br/>Distributed Tracing]
+        LangSmith[LangSmith / LangFuse<br/>LLM Observability]
+    end
+
+    subgraph "CI/CD Pipeline"
+        GitHub[GitHub Actions<br/>or Azure DevOps]
+        Docker[Docker Registry<br/>Container Images]
+        ArgoCD[ArgoCD<br/>GitOps Deployment]
+    end
+
+    subgraph "Security Layer"
+        Vault[HashiCorp Vault<br/>API Keys Management]
+        AzureKV[Azure Key Vault<br/>Secrets]
+        WAF[Web Application Firewall<br/>Rate Limiting]
+    end
+
+    %% Traffic Flow
+    User[Admin User] -->|HTTPS| WAF
+    WAF --> Ingress
+    Ingress --> ServiceMesh
+
+    ServiceMesh --> DjangoPods
+    ServiceMesh --> AIService
+
+    %% Django to AI Service
+    DjangoPods -->|Internal gRPC/REST| AIService
+    DjangoPods --> CeleryPods
+
+    %% AI Service internals
+    AIService --> Orchestrator
+    Orchestrator --> AgentRuntime
+    AgentRuntime --> ProviderClients
+
+    %% AI Service dependencies
+    AIService --> Redis
+    AIService --> PostgreSQL
+    AIService --> VectorDB
+
+    Redis --> RCache
+    Redis --> RSession
+    Redis --> RQueue
+
+    %% External API calls
+    ProviderClients -->|API Key Auth| OpenAI
+    ProviderClients -->|Service Account| Vertex
+
+    %% Storage
+    DjangoPods --> Azure
+    AIService --> Azure
+    VectorDB -.->|Backup| S3
+
+    %% Secrets
+    AIService -.->|Fetch Keys| Vault
+    DjangoPods -.->|Fetch Keys| AzureKV
+    Vault <-->|Sync| AzureKV
+
+    %% Observability
+    AIService --> Prometheus
+    DjangoPods --> Prometheus
+    CeleryPods --> Prometheus
+
+    Prometheus --> Grafana
+    AIService --> Loki
+    DjangoPods --> Loki
+
+    AIService --> Jaeger
+    DjangoPods --> Jaeger
+
+    AIService --> LangSmith
+
+    %% CI/CD
+    GitHub --> Docker
+    Docker --> ArgoCD
+    ArgoCD -.->|Deploy| AIService
+    ArgoCD -.->|Deploy| DjangoPods
+
+    %% Celery AI Tasks
+    CeleryPods -->|Long-running AI| AIService
+
+    style AIService fill:#FFD700
+    style VectorDB fill:#4ECDC4
+    style OpenAI fill:#10A37F
+    style Vertex fill:#4285F4
+    style LangSmith fill:#9B59B6
+    style Vault fill:#FF6B6B
+
+    note1[Horizontal autoscaling<br/>based on AI load]
+    note2[Multi-cloud AI provider<br/>for redundancy]

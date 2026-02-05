@@ -1,0 +1,66 @@
+graph TB
+    subgraph "Client Portal React 16"
+        A[App Router<br/>React Router v5] --> B{Route Matching}
+
+        B --> C[Home Dashboard]
+        B --> D[Participate]
+        B --> E[Documents]
+        B --> F[Results]
+        B --> G[Account]
+        B --> H[Web Scraper]
+
+        C --> I[Redux Store]
+        D --> I
+        E --> I
+        F --> I
+        G --> I
+        H --> I
+
+        I --> J[Reducers]
+
+        J --> K[authentication.jsx]
+        J --> L[home.jsx]
+        J --> M[participation.jsx]
+        J --> N[documents.jsx]
+        J --> O[results.jsx]
+        J --> P[messages.jsx]
+
+        I --> Q[Actions + Thunks]
+        Q --> R[API Calls via Axios]
+    end
+
+    subgraph "Participation Wizard"
+        D --> S[Multi-Step Form]
+        S --> T[Step 1: Company Info]
+        S --> U[Step 2: Job Data]
+        S --> V[Step 3: Demographics]
+        S --> W[Step 4: Review]
+
+        T --> X[Redux Form]
+        U --> X
+        V --> X
+        W --> X
+    end
+
+    subgraph "UI Framework"
+        Y[Bootstrap 4]
+        Z[Reactstrap]
+        AA[Custom SASS]
+    end
+
+    C --> Y
+    S --> Z
+    G --> AA
+
+    subgraph "Authentication"
+        AB[Auth0 Provider] --> AC[Token Management]
+        AC --> AD[Dual Auth]
+        AD --> AE[Auth0 JWT]
+        AD --> AF[Django Session]
+        AE --> R
+        AF --> R
+    end
+
+    style I fill:#f3e1ff
+    style Q fill:#fff3e1
+    style R fill:#e1f5ff

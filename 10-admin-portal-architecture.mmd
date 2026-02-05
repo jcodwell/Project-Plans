@@ -1,0 +1,67 @@
+graph TB
+    subgraph "Admin Portal React 18 + TypeScript"
+        A[App Router<br/>React Router v6] --> B{Route Matching}
+
+        B --> C[Dashboard]
+        B --> D[Accounts]
+        B --> E[Contacts]
+        B --> F[Surveys]
+        B --> G[Documents]
+        B --> H[Data Explorer]
+        B --> I[Black-Scholes]
+        B --> J[Participation]
+        B --> K[Logs]
+
+        C --> L[State: React Query]
+        D --> L
+        E --> L
+        F --> L
+        G --> L
+        H --> L
+        I --> L
+        J --> L
+        K --> L
+
+        L --> M[API Service Layer]
+
+        M --> N[AccountsAPI]
+        M --> O[UsersAPI]
+        M --> P[SurveysAPI]
+        M --> Q[DocumentsAPI]
+        M --> R[JobDataAPI]
+        M --> S[LogsAPI]
+    end
+
+    subgraph "Shared Components"
+        T[CronerDataTable<br/>Filtering, Pagination, Virtualization]
+        U[SurveyCreator<br/>Survey Builder]
+        V[FileUploader<br/>Azure Integration]
+        W[FeatureFlag<br/>Conditional Rendering]
+    end
+
+    subgraph "UI Framework"
+        X[PrimeReact<br/>Data Tables, Forms]
+        Y[Material-UI<br/>Buttons, Dialogs]
+        Z[Emotion<br/>Styled Components]
+    end
+
+    C --> T
+    D --> T
+    F --> U
+    G --> V
+    H --> T
+
+    T --> X
+    U --> Y
+    V --> Z
+
+    L --> W
+
+    subgraph "Authentication"
+        AA[Azure MSAL Provider] --> AB[Token Acquisition]
+        AB --> M
+    end
+
+    style L fill:#e1f5ff
+    style M fill:#fff3e1
+    style W fill:#ffe1e1

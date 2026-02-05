@@ -1,0 +1,126 @@
+sequenceDiagram
+    actor Admin
+    participant UI as Admin Portal
+    participant API as Django API
+    participant Orchestrator as AI Agent Orchestrator
+    participant Adapter as AI Provider Adapter
+    participant Vector as Vector DB (RAG)
+    participant LLM as OpenAI/Vertex AI
+    participant DB as PostgreSQL
+    participant Cache as Redis
+
+    rect rgb(230, 240, 255)
+        Note over Admin,Cache: Use Case 1: AI Data Analysis Request
+
+        Admin->>UI: Click "AI Analyze Job Data"
+        UI->>API: POST /api/ai/analyze/<br/>{"survey_id": "123", "prompt": "trends"}
+        API->>API: Validate JWT token
+        API->>Orchestrator: Route to DataAnalyst Agent
+
+        Orchestrator->>DB: Fetch job data for survey
+        DB-->>Orchestrator: Return JobDataResults JSONB
+
+        Orchestrator->>Vector: Semantic search: "compensation trends"
+        Vector-->>Orchestrator: Return relevant embeddings<br/>(similar analyses, best practices)
+
+        Orchestrator->>Orchestrator: Build context with:<br/>- Job data<br/>- Historical patterns<br/>- Industry benchmarks
+
+        Orchestrator->>Adapter: execute_analysis(context, prompt)
+        Adapter->>Adapter: Select provider (OpenAI/Vertex)
+        Adapter->>LLM: API call with structured prompt
+
+        LLM-->>Adapter: Stream response (insights JSON)
+        Adapter-->>Orchestrator: Parse & validate response
+
+        Orchestrator->>DB: Log AI interaction<br/>(prompt, response, tokens, cost)
+        Orchestrator->>Cache: Cache result (30min TTL)
+
+        Orchestrator-->>API: Return structured insights
+        API-->>UI: JSON response
+        UI-->>Admin: Display AI insights<br/>(charts, trends, recommendations)
+    end
+
+    rect rgb(255, 240, 230)
+        Note over Admin,Cache: Use Case 2: Real-Time AI Chat
+
+        Admin->>UI: Type message in AI chat
+        UI->>API: WebSocket: chat message
+        API->>Orchestrator: Route to ChatAssistant Agent
+
+        Orchestrator->>Cache: Get conversation history
+        Cache-->>Orchestrator: Last 10 messages
+
+        Orchestrator->>Vector: Retrieve relevant docs<br/>(survey help, features, FAQs)
+        Vector-->>Orchestrator: Contextual knowledge
+
+        Orchestrator->>Adapter: execute_chat(history, context, msg)
+        Adapter->>LLM: Streaming API call
+
+        loop Stream Response
+            LLM-->>Adapter: Token chunk
+            Adapter-->>Orchestrator: Token chunk
+            Orchestrator-->>API: Token chunk
+            API-->>UI: WebSocket: stream token
+            UI-->>Admin: Display streaming text
+        end
+
+        Orchestrator->>Cache: Update conversation history
+        Orchestrator->>DB: Log interaction
+    end
+
+    rect rgb(240, 255, 240)
+        Note over Admin,Cache: Use Case 3: AI Survey Question Generation
+
+        Admin->>UI: Click "AI Generate Questions"
+        UI->>API: POST /api/ai/survey-assist/<br/>{"topic": "remote work comp"}
+        API->>Orchestrator: Route to SurveyExpert Agent
+
+        Orchestrator->>DB: Fetch similar surveys
+        DB-->>Orchestrator: Survey templates & variables
+
+        Orchestrator->>Vector: Search best practices<br/>for "remote work compensation"
+        Vector-->>Orchestrator: Industry survey examples
+
+        Orchestrator->>Adapter: generate_questions(topic, examples)
+        Adapter->>LLM: Structured output request
+        LLM-->>Adapter: JSON: [{question, type, options}]
+
+        Adapter-->>Orchestrator: Validated questions
+        Orchestrator->>DB: Save as draft questions
+        Orchestrator-->>API: Return questions
+        API-->>UI: JSON response
+        UI-->>Admin: Display editable questions
+    end
+
+    rect rgb(255, 250, 240)
+        Note over Admin,Cache: Use Case 4: Async AI Data Cleaning
+
+        Admin->>UI: Upload CSV + click "AI Clean"
+        UI->>API: POST /api/ai/validate-data/<br/>+ file upload
+        API->>DB: Save as JobDataOriginal
+        API->>RabbitMQ: Queue async cleaning task
+
+        RabbitMQ->>Celery: Pick up task
+        Celery->>Orchestrator: Route to DataCleaner Agent
+
+        Orchestrator->>DB: Fetch raw data
+        DB-->>Orchestrator: JobDataOriginal JSONB
+
+        loop Process in Batches (1000 rows)
+            Orchestrator->>Adapter: validate_batch(data)
+            Adapter->>LLM: Clean & standardize
+            LLM-->>Adapter: Cleaned data + issues
+            Adapter-->>Orchestrator: Validation results
+            Orchestrator->>DB: Update JobDataCleaned
+        end
+
+        Orchestrator->>DB: Mark task complete
+        Orchestrator->>Email: Send completion notification
+
+        Admin->>UI: Poll task status
+        UI->>API: GET /api/tasks/{id}/
+        API->>DB: Query task status
+        DB-->>API: Status: completed
+        API-->>UI: Task complete
+        UI-->>Admin: Show cleaning report
+    end

@@ -1,0 +1,135 @@
+erDiagram
+    Users ||--o{ UserToCompany : "belongs to"
+    Companies ||--o{ UserToCompany : "has"
+    Users ||--o{ SurveyToUser : "assigned"
+    Surveys ||--o{ SurveyToUser : "assigned to"
+    Companies ||--o{ SurveyToCompany : "participates"
+    Surveys ||--o{ SurveyToCompany : "for"
+
+    Users ||--o{ Document2User : "receives"
+    Documents ||--o{ Document2User : "sent to"
+    Surveys ||--o{ Document2Survey : "attached"
+    Documents ||--o{ Document2Survey : "for"
+    Companies ||--o{ Document2Company : "owns"
+    Documents ||--o{ Document2Company : "for"
+
+    Surveys ||--o{ JobDataOriginal : "has"
+    JobDataOriginal ||--|| JobDataCleaned : "cleaned"
+    JobDataCleaned ||--|| JobDataPrepped : "prepped"
+    JobDataPrepped ||--|| JobDataFinal : "finalized"
+    JobDataFinal ||--o{ JobDataResults : "analyzed"
+
+    Surveys ||--o{ CompDataResults : "has"
+    Surveys ||--o{ PairedComparison : "has"
+
+    Users ||--o{ Logs : "creates"
+    Users ||--o{ FeatureUserExceptions : "has"
+    Features ||--o{ FeatureUserExceptions : "for"
+
+    Surveys ||--o{ VariableToSurveys : "defines"
+    Variables ||--o{ VariableToSurveys : "used in"
+
+    Users {
+        uuid guid PK
+        string email UK
+        string first_name
+        string last_name
+        jsonb crm_fields
+        datetime last_login
+    }
+
+    Companies {
+        uuid guid PK
+        string name
+        string crm_id UK
+        jsonb crm_fields
+        boolean is_active
+    }
+
+    Surveys {
+        uuid guid PK
+        string name
+        string crm_id UK
+        jsonb survey_json
+        date start_date
+        date end_date
+        string status
+    }
+
+    Documents {
+        uuid guid PK
+        string name
+        string file_path
+        string content_type
+        datetime uploaded_at
+        boolean is_password_protected
+    }
+
+    JobDataOriginal {
+        uuid guid PK
+        uuid survey_id FK
+        jsonb data
+        datetime created_at
+    }
+
+    JobDataCleaned {
+        uuid guid PK
+        uuid original_id FK
+        jsonb data
+        datetime created_at
+    }
+
+    JobDataPrepped {
+        uuid guid PK
+        uuid cleaned_id FK
+        jsonb data
+        datetime created_at
+    }
+
+    JobDataFinal {
+        uuid guid PK
+        uuid prepped_id FK
+        jsonb data
+        datetime created_at
+    }
+
+    JobDataResults {
+        uuid guid PK
+        uuid final_id FK
+        jsonb results
+        datetime created_at
+    }
+
+    CompDataResults {
+        uuid guid PK
+        uuid survey_id FK
+        jsonb data
+        datetime created_at
+    }
+
+    BlackScholesModel {
+        uuid guid PK
+        string ticker
+        float stock_price
+        float strike_price
+        float volatility
+        float option_value
+        date calculation_date
+    }
+
+    Features {
+        uuid guid PK
+        string name UK
+        string service
+        boolean is_active
+    }
+
+    Logs {
+        uuid guid PK
+        uuid user_id FK
+        string action
+        string entity_type
+        uuid entity_id
+        jsonb metadata
+        datetime timestamp
+    }

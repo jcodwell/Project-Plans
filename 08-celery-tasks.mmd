@@ -1,0 +1,49 @@
+graph TB
+    subgraph "Task Triggers"
+        A[Bulk Document Upload]
+        B[CSV Job Data Import]
+        C[Black-Scholes Calculation]
+        D[Web Scraping Job]
+        E[Email Notification]
+    end
+
+    subgraph "Task Queue"
+        F[Django API] --> G[RabbitMQ Broker]
+        A --> F
+        B --> F
+        C --> F
+        D --> F
+        E --> F
+    end
+
+    subgraph "Celery Workers"
+        G --> H[Worker 1]
+        G --> I[Worker 2]
+        G --> J[Worker N]
+    end
+
+    subgraph "Task Execution"
+        H --> K[Process Files]
+        I --> L[Calculate Financials]
+        J --> M[Scrape Websites]
+    end
+
+    subgraph "Results Storage"
+        K --> N[(PostgreSQL)]
+        L --> N
+        M --> N
+        K --> O[Azure Blob Storage]
+        L --> P[SendGrid API]
+    end
+
+    subgraph "Status Tracking"
+        N --> Q[AsyncExportUsersResults]
+        N --> R[Tasks Table]
+        R --> S[Admin Portal Monitor]
+    end
+
+    style G fill:#f3e1ff
+    style H fill:#e1f5ff
+    style I fill:#e1f5ff
+    style J fill:#e1f5ff
+    style N fill:#e1ffe1

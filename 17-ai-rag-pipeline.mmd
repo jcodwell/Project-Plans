@@ -1,0 +1,160 @@
+graph TB
+    subgraph "Data Sources"
+        Surveys[(Surveys<br/>PostgreSQL)]
+        JobData[(Job Data<br/>JSONB)]
+        Docs[(Documents<br/>Azure Blob)]
+        Variables[(Variables & Cuts<br/>Survey Schema)]
+    end
+
+    subgraph "ETL Pipeline - Celery Tasks"
+        Extractor[Data Extractor<br/>Scheduled Jobs]
+
+        subgraph "Data Processing"
+            Chunker[Text Chunker<br/>Semantic Splitting]
+            Cleaner[Data Cleaner<br/>Normalize & Format]
+            Metadata[Metadata Enrichment<br/>Tags, Categories]
+        end
+    end
+
+    subgraph "Embedding Generation"
+        EmbedService[Embedding Service<br/>Batch Processing]
+
+        subgraph "Embedding Strategy"
+            Survey[Survey Template Embeddings<br/>Questions + Context]
+            Job[Job Data Embeddings<br/>Position + Compensation]
+            Doc[Document Embeddings<br/>Reports + Guides]
+            Practice[Best Practice Embeddings<br/>Industry Standards]
+        end
+    end
+
+    subgraph "Vector Database"
+        VectorStore[(Pinecone / Qdrant<br/>Vector Store)]
+
+        subgraph "Collections"
+            SurveyCol[surveys_collection<br/>Dimension: 1536/3072]
+            JobCol[job_data_collection<br/>Dimension: 1536/3072]
+            DocCol[documents_collection<br/>Dimension: 1536/3072]
+            KnowledgeCol[knowledge_base<br/>Dimension: 1536/3072]
+        end
+
+        subgraph "Indexes"
+            HNSW[HNSW Index<br/>Fast approximate search]
+            IVF[IVF Index<br/>Large-scale search]
+        end
+    end
+
+    subgraph "Query Pipeline"
+        UserQuery[User Query<br/>Natural Language]
+
+        subgraph "Query Processing"
+            QRewriter[Query Rewriter<br/>Optimization]
+            QExpander[Query Expander<br/>Synonyms, Related Terms]
+            QEmbedding[Query Embedding<br/>Vector Representation]
+        end
+    end
+
+    subgraph "Retrieval & Ranking"
+        Retriever[Vector Search<br/>Similarity Search]
+
+        subgraph "Retrieval Strategy"
+            Semantic[Semantic Search<br/>Cosine Similarity]
+            Hybrid[Hybrid Search<br/>Vector + Keyword]
+            MMR[MMR Reranking<br/>Diversity + Relevance]
+        end
+
+        Reranker[Cross-Encoder Reranker<br/>Precision Refinement]
+    end
+
+    subgraph "Context Builder"
+        ContextAssembler[Context Assembly<br/>Prompt Engineering]
+
+        subgraph "Context Components"
+            TopK[Top-K Results<br/>k=5-10]
+            MetaData[Metadata Filtering<br/>Date, Survey Type]
+            SystemPrompt[System Instructions<br/>Role, Guidelines]
+            UserContext[User Context<br/>Admin Profile, History]
+        end
+    end
+
+    subgraph "AI Agent"
+        LLM[LLM with RAG Context<br/>OpenAI / Vertex AI]
+        Response[Structured Response<br/>+ Citations]
+    end
+
+    subgraph "Feedback Loop"
+        UserFeedback[User Feedback<br/>Thumbs Up/Down]
+        Analytics[Analytics<br/>Relevance Metrics]
+        Retraining[Embedding Retraining<br/>Periodic Updates]
+    end
+
+    %% ETL Flow
+    Surveys --> Extractor
+    JobData --> Extractor
+    Docs --> Extractor
+    Variables --> Extractor
+
+    Extractor --> Chunker
+    Chunker --> Cleaner
+    Cleaner --> Metadata
+
+    %% Embedding Flow
+    Metadata --> EmbedService
+    EmbedService --> Survey
+    EmbedService --> Job
+    EmbedService --> Doc
+    EmbedService --> Practice
+
+    Survey --> SurveyCol
+    Job --> JobCol
+    Doc --> DocCol
+    Practice --> KnowledgeCol
+
+    SurveyCol --> VectorStore
+    JobCol --> VectorStore
+    DocCol --> VectorStore
+    KnowledgeCol --> VectorStore
+
+    VectorStore --> HNSW
+    VectorStore --> IVF
+
+    %% Query Flow
+    UserQuery --> QRewriter
+    QRewriter --> QExpander
+    QExpander --> QEmbedding
+
+    QEmbedding --> Retriever
+    VectorStore --> Retriever
+
+    Retriever --> Semantic
+    Retriever --> Hybrid
+    Retriever --> MMR
+
+    Semantic --> Reranker
+    Hybrid --> Reranker
+    MMR --> Reranker
+
+    %% Context Building
+    Reranker --> ContextAssembler
+    ContextAssembler --> TopK
+    ContextAssembler --> MetaData
+    ContextAssembler --> SystemPrompt
+    ContextAssembler --> UserContext
+
+    %% LLM Invocation
+    ContextAssembler --> LLM
+    LLM --> Response
+
+    %% Feedback Loop
+    Response --> UserFeedback
+    UserFeedback --> Analytics
+    Analytics --> Retraining
+    Retraining -.->|Update| EmbedService
+
+    style VectorStore fill:#4ECDC4
+    style EmbedService fill:#FF6B6B
+    style Retriever fill:#95E1D3
+    style LLM fill:#FFD700
+    style ContextAssembler fill:#F38181
+
+    note1[RAG reduces hallucinations<br/>by grounding in real data]
+    note2[Hybrid search combines<br/>semantic + keyword matching]
